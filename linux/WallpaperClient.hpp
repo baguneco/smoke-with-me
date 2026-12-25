@@ -6,6 +6,7 @@
 
 #include <QImage>
 #include <QObject>
+#include <QPointer>
 #include <QWebEngineProfile>
 #include <QWebEngineView>
 
@@ -32,4 +33,6 @@ class WallpaperClient final : public QObject {
     QWebEngineProfile* profile_ = nullptr;
     QWebEngineView* view_ = nullptr;
     QImage frame_;
+    bool pageLoaded_ = false;
+    bool capturePending_ = false;
 };

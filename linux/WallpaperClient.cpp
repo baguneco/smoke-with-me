@@ -1,11 +1,14 @@
 #include "WallpaperClient.hpp"
 
 #include <QCoreApplication>
+#include <QByteArray>
 #include <QDebug>
 #include <QMouseEvent>
-#include <QPixmap>
+#include <QPointer>
 #include <QWebEnginePage>
+#include <QWebEngineSettings>
 #include <QUrl>
+#include <QVariant>
 
 #include <algorithm>
 #include <utility>
@@ -34,9 +37,11 @@ WallpaperClient::WallpaperClient(
     view_->setAttribute(Qt::WA_TranslucentBackground);
     view_->setWindowFlags(Qt::FramelessWindowHint | Qt::Tool);
     view_->setPage(new QWebEnginePage(profile_, view_));
+    view_->settings()->setAttribute(QWebEngineSettings::WebGLEnabled, true);
     view_->page()->setBackgroundColor(Qt::transparent);
     QObject::connect(view_, &QWebEngineView::loadFinished, this,
-                     [](bool ok) {
+                     [this](bool ok) {
+                         pageLoaded_ = ok;
                          if (!ok)
                              qWarning() << "Could not load wallpaper page";
                      });
@@ -103,15 +108,31 @@ void WallpaperClient::pointerButton(
 }
 
 void WallpaperClient::captureFrame() {
-    const auto pixmap = view_->grab();
-    if (pixmap.isNull())
+    if (!pageLoaded_ || capturePending_)
         return;
 
-    auto nextFrame = pixmap.toImage().convertToFormat(QImage::Format_ARGB32);
-    if (nextFrame.isNull())
-        return;
-    frame_ = std::move(nextFrame);
-    canvas_->redraw();
+    capturePending_ = true;
+    view_->page()->runJavaScript(
+        "(() => { const canvas = document.getElementById('view'); "
+        "return canvas ? canvas.toDataURL('image/jpeg', 0.88) : ''; })()",
+        [self = QPointer<WallpaperClient>(this)](const QVariant& value) {
+            if (!self)
+                return;
+            self->capturePending_ = false;
+            const auto dataUrl = value.toString().toLatin1();
+            const QByteArray prefix("data:image/jpeg;base64,");
+            if (!dataUrl.startsWith(prefix))
+                return;
+
+            const auto encoded = QByteArray::fromBase64(dataUrl.mid(prefix.size()));
+            auto nextFrame = QImage::fromData(encoded, "JPEG")
+                                 .convertToFormat(QImage::Format_ARGB32);
+            if (nextFrame.isNull())
+                return;
+
+            self->frame_ = std::move(nextFrame);
+            self->canvas_->redraw();
+        });
 }
 
 void WallpaperClient::drawFrame(cairo_t* cairo,
