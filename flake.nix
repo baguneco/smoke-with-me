@@ -30,6 +30,7 @@
             qt6.qtbase
             qt6.qtwebengine
             qt6.qtwayland
+            qt6.qtimageformats
             cairo
             libdrm
           ];
@@ -63,9 +64,10 @@
               "$out/share/smoke-with-me/dist/index.html"
             cat > "$out/bin/smoke-with-me" <<EOF
             #!/bin/sh
-            export QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu"
+            export QSG_RHI_BACKEND=vulkan
+            export QTWEBENGINE_CHROMIUM_FLAGS="--use-gl=angle --enable-features=Vulkan --use-vulkan=native"
             exec "$out/bin/smoke-with-me-linux" \
-              "$out/share/smoke-with-me/dist/index.html" "$@"
+              "$out/share/smoke-with-me/dist/index.html" "\$@"
             EOF
             chmod 755 "$out/bin/smoke-with-me"
             runHook postInstall
@@ -107,6 +109,7 @@
               qt6.qtbase
               qt6.qtwebengine
               qt6.qtwayland
+              qt6.qtimageformats
               cairo
               libdrm
             ];
