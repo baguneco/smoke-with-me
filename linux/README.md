@@ -60,6 +60,50 @@ The command passes the already-built wallpaper HTML to the host. Run
 to exit. WebEngine profile data is stored under
 `$XDG_DATA_HOME/smoke-with-me` (or `~/.local/share/smoke-with-me`).
 
+## NixOS
+
+The flake exports a package, `nix run` app, dev shell, and a NixOS module.
+Add the repository to your system flake inputs:
+
+```nix
+inputs.smoke-with-me = {
+  url = "github:baguneco/smoke-with-me";
+  inputs.nixpkgs.follows = "nixpkgs";
+};
+```
+
+Pass `inputs` to your NixOS modules, import the module, and enable the package:
+
+```nix
+nixosConfigurations.laptop = nixpkgs.lib.nixosSystem {
+  system = "x86_64-linux";
+  specialArgs = { inherit inputs; };
+  modules = [
+    inputs.smoke-with-me.nixosModules.default
+    ./configuration.nix
+  ];
+};
+```
+
+In `configuration.nix`:
+
+```nix
+{ ... }: {
+  programs.smoke-with-me.enable = true;
+}
+```
+
+The module installs the `smoke-with-me` command; it does not start a
+background service. Start it from the Hyprland session, for example in a
+Home Manager Hyprland configuration:
+
+```nix
+wayland.windowManager.hyprland.settings.exec-once = [ "smoke-with-me" ];
+```
+
+You can also try it directly with `nix run github:baguneco/smoke-with-me`, or
+enter the native build environment with `nix develop`.
+
 ## Current limitations
 
 - Creates one background layer on the first output only.
