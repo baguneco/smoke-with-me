@@ -63,6 +63,7 @@
               "$out/share/smoke-with-me/dist/index.html"
             cat > "$out/bin/smoke-with-me" <<EOF
             #!/bin/sh
+            export QTWEBENGINE_CHROMIUM_FLAGS="--disable-gpu"
             exec "$out/bin/smoke-with-me-linux" \
               "$out/share/smoke-with-me/dist/index.html" "$@"
             EOF
