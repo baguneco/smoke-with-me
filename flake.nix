@@ -31,6 +31,7 @@
             qt6.qtwebengine
             qt6.qtwayland
             cairo
+            libdrm
           ];
 
           configurePhase = ''
@@ -106,6 +107,7 @@
               qt6.qtwebengine
               qt6.qtwayland
               cairo
+              libdrm
             ];
           };
         });
