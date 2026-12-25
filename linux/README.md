@@ -1,0 +1,74 @@
+# Hyprland Linux prototype
+
+This host is intended to run the existing web wallpaper without Wallpaper
+Engine. It is an experimental Hyprland/Wayland prototype, not a general Linux
+desktop port; it needs a build and runtime smoke test with Qt WebEngine and
+Hyprtoolkit installed before it can be treated as usable.
+
+`main.cpp` owns startup, layer-surface setup and the Qt event pump.
+`WallpaperClient.*` loads the page in a hidden `QWebEngineView`, forwards
+pointer events and copies captured frames to the Hyprtoolkit canvas.
+`Paths.*` handles the XDG data path.
+
+## Requirements
+
+- Hyprland running on Wayland
+- CMake 3.25+, a C++20 compiler and pkg-config
+- Qt 6.4+ with Widgets, WebEngineWidgets and its Wayland platform plugin
+- Hyprtoolkit and its development dependencies installed (see the
+  [official build instructions](https://github.com/hyprwm/hyprtoolkit))
+
+Qt WebEngine still embeds Chromium; this change removes the separately
+downloaded CEF SDK but does not guarantee a smaller memory footprint. Qt's
+WebEngine runtime and Chromium notices are still required.
+
+## Prepare dependencies
+
+Install the compiler, CMake, pkg-config, Qt 6 WebEngine development packages,
+and the development dependencies required by Hyprtoolkit for your Linux
+distribution. Package names vary; typical names include:
+
+- Debian/Ubuntu: `qt6-base-dev qt6-webengine-dev qt6-wayland`
+- Fedora: `qt6-qtbase-devel qt6-qtwebengine-devel qt6-qtwayland`
+- Arch Linux: `qt6-base qt6-webengine qt6-wayland`
+
+Build and install Hyprtoolkit, for example into a local prefix:
+
+```sh
+git clone --recurse-submodules https://github.com/hyprwm/hyprtoolkit.git
+cmake -S hyprtoolkit -B hyprtoolkit/build \
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX="$HOME/.local"
+cmake --build hyprtoolkit/build --parallel
+cmake --install hyprtoolkit/build
+export PKG_CONFIG_PATH="$HOME/.local/lib/pkgconfig:$HOME/.local/lib64/pkgconfig:${PKG_CONFIG_PATH:-}"
+export LD_LIBRARY_PATH="$HOME/.local/lib:$HOME/.local/lib64:${LD_LIBRARY_PATH:-}"
+pkg-config --modversion hyprtoolkit
+```
+
+## Build and run
+
+From the repository root:
+
+```sh
+cmake -S linux -B /tmp/smoke-with-me-linux-build
+cmake --build /tmp/smoke-with-me-linux-build
+/tmp/smoke-with-me-linux-build/smoke-with-me-linux "$PWD/dist/index.html"
+```
+
+The command passes the already-built wallpaper HTML to the host. Run
+`python3 build.py` first if `dist/index.html` is missing or stale. Press Ctrl+C
+to exit. WebEngine profile data is stored under
+`$XDG_DATA_HOME/smoke-with-me` (or `~/.local/share/smoke-with-me`).
+
+## Current limitations
+
+- Creates one background layer on the first output only.
+- Qt WebEngine Widgets has no CEF-style off-screen paint callback here. The
+  prototype captures the hidden view with `QWidget::grab()` and copies frames
+  through Hyprtoolkit's CPU canvas; it may render blank or behave differently
+  across Qt/Wayland backends and needs a real-session smoke test.
+- Laptop performance and battery use must be measured before treating this as
+  production-ready.
+- HiDPI, output hotplug, click-through behavior, audio routing and resume after
+  suspend need testing in a real Hyprland session.
+- Tray, autostart, GUI settings and X11 are not implemented.
