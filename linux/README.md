@@ -13,9 +13,10 @@ pointer events and copies captured frames to the Hyprtoolkit canvas.
 ## Requirements
 
 - Hyprland running on Wayland
-- CMake 3.25+, a C++20 compiler and pkg-config
+- CMake 3.25+, a C++23 compiler and pkg-config
 - Qt 6.4+ with Widgets, WebEngineWidgets and its Wayland platform plugin
-- Hyprtoolkit and its development dependencies installed (see the
+- Hyprtoolkit 0.8.0 or newer, Cairo development files, and Hyprtoolkit's other
+  development dependencies installed (see the
   [official build instructions](https://github.com/hyprwm/hyprtoolkit))
 
 Qt WebEngine still embeds Chromium; this change removes the separately

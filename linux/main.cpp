@@ -81,10 +81,10 @@ int run(int argc, char** argv) {
                       ->size(CDynamicSize{CDynamicSize::HT_SIZE_PERCENT,
                                           CDynamicSize::HT_SIZE_PERCENT,
                                           {1.F, 1.F}})
-                      ->draw([&client](Hyprgraphics::CPixelBuffer& pixels,
-                                       const SCanvasDrawDetails& details) {
+                      ->draw([&client](cairo_t* cairo,
+                                       const Hyprutils::Math::CBox& region) {
                           if (client)
-                              client->drawFrame(pixels, details);
+                              client->drawFrame(cairo, region);
                       })
                       ->commence();
     canvas->setGrow(true, true);

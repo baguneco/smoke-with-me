@@ -3,11 +3,11 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QMouseEvent>
+#include <QPixmap>
 #include <QWebEnginePage>
 #include <QUrl>
 
 #include <algorithm>
-#include <cstring>
 #include <utility>
 
 using namespace Hyprtoolkit;
@@ -60,7 +60,7 @@ void WallpaperClient::setGeometry(int width, int height) {
 void WallpaperClient::pointerMove(int x, int y, bool leave) {
     if (leave) {
         QEvent event(QEvent::Leave);
-        QCoreApplication::sendEvent(view_->viewport(), &event);
+        QCoreApplication::sendEvent(view_, &event);
         return;
     }
 
@@ -68,7 +68,7 @@ void WallpaperClient::pointerMove(int x, int y, bool leave) {
                            std::clamp(y, 0, std::max(0, view_->height() - 1)));
     QMouseEvent event(QEvent::MouseMove, position, position, Qt::NoButton,
                       Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(view_->viewport(), &event);
+    QCoreApplication::sendEvent(view_, &event);
 }
 
 void WallpaperClient::pointerButton(
@@ -99,7 +99,7 @@ void WallpaperClient::pointerButton(
                           : QEvent::MouseButtonRelease;
     QMouseEvent event(type, position, position, button,
                       source.down ? button : Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(view_->viewport(), &event);
+    QCoreApplication::sendEvent(view_, &event);
 }
 
 void WallpaperClient::captureFrame() {
@@ -114,33 +114,24 @@ void WallpaperClient::captureFrame() {
     canvas_->redraw();
 }
 
-void WallpaperClient::drawFrame(
-    Hyprgraphics::CPixelBuffer& target,
-    const SCanvasDrawDetails& details) {
+void WallpaperClient::drawFrame(cairo_t* cairo,
+                                const Hyprutils::Math::CBox&) {
     if (frame_.isNull())
         return;
 
-    const auto targetSize = target.size();
-    const int targetWidth = static_cast<int>(targetSize.x);
-    const int targetHeight = static_cast<int>(targetSize.y);
-    const auto frame = frame_.size() == QSize(targetWidth, targetHeight)
-                           ? frame_
-                           : frame_.scaled(targetWidth, targetHeight,
-                                           Qt::IgnoreAspectRatio,
-                                           Qt::FastTransformation);
-    auto pixels = target.data();
-    const int left = std::clamp(static_cast<int>(details.region.x), 0, targetWidth);
-    const int top = std::clamp(static_cast<int>(details.region.y), 0, targetHeight);
-    const int right = std::clamp(
-        static_cast<int>(details.region.x + details.region.w), left, targetWidth);
-    const int bottom = std::clamp(
-        static_cast<int>(details.region.y + details.region.h), top, targetHeight);
-    const size_t stride = target.stride();
-    const size_t rowBytes = static_cast<size_t>(right - left) * 4;
-    for (int y = top; y < bottom; ++y) {
-        const auto offset = static_cast<size_t>(y) * stride +
-                            static_cast<size_t>(left) * 4;
-        std::memcpy(pixels.data() + offset, frame.constScanLine(y) +
-                        static_cast<size_t>(left) * 4, rowBytes);
+    cairo_surface_t* surface = cairo_image_surface_create_for_data(
+        frame_.bits(), CAIRO_FORMAT_ARGB32, frame_.width(), frame_.height(),
+        static_cast<int>(frame_.bytesPerLine()));
+    if (cairo_surface_status(surface) != CAIRO_STATUS_SUCCESS) {
+        cairo_surface_destroy(surface);
+        return;
     }
+
+    cairo_save(cairo);
+    cairo_scale(cairo, static_cast<double>(view_->width()) / frame_.width(),
+                static_cast<double>(view_->height()) / frame_.height());
+    cairo_set_source_surface(cairo, surface, 0, 0);
+    cairo_paint(cairo);
+    cairo_restore(cairo);
+    cairo_surface_destroy(surface);
 }

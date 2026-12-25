@@ -30,6 +30,7 @@
             qt6.qtbase
             qt6.qtwebengine
             qt6.qtwayland
+            cairo
           ];
 
           configurePhase = ''
@@ -104,6 +105,7 @@
               qt6.qtbase
               qt6.qtwebengine
               qt6.qtwayland
+              cairo
             ];
           };
         });

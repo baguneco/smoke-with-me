@@ -2,13 +2,14 @@
 
 #include <hyprtoolkit/core/Input.hpp>
 #include <hyprtoolkit/element/Canvas.hpp>
-#include <hyprgraphics/image/PixelBuffer.hpp>
+#include <hyprutils/math/Box.hpp>
 
 #include <QImage>
 #include <QObject>
 #include <QWebEngineProfile>
 #include <QWebEngineView>
 
+#include <cairo/cairo.h>
 #include <filesystem>
 
 class WallpaperClient final : public QObject {
@@ -23,8 +24,8 @@ class WallpaperClient final : public QObject {
     void pointerMove(int x, int y, bool leave = false);
     void pointerButton(const Hyprtoolkit::Input::SMouseButtonEvent& event);
     void captureFrame();
-    void drawFrame(Hyprgraphics::CPixelBuffer& target,
-                   const Hyprtoolkit::SCanvasDrawDetails& details);
+    void drawFrame(cairo_t* cairo,
+                   const Hyprutils::Math::CBox& region);
 
   private:
     Hyprutils::Memory::CSharedPointer<Hyprtoolkit::CCanvasElement> canvas_;
