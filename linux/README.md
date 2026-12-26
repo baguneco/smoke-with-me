@@ -94,16 +94,25 @@ In `configuration.nix`:
 }
 ```
 
-The module installs the `smoke-with-me` command; it does not start a
-background service. Start it from the Hyprland session, for example in a
-Home Manager Hyprland configuration:
+The module installs the `smoke-with-me` command and creates a per-user
+`smoke-with-me.service`. NixOS installs the unit and its enablement symlink
+during `nixos-rebuild`; no manual `systemctl enable` is needed. The service is
+wanted by `graphical-session.target`, so a systemd-aware Hyprland session
+(UWSM) starts it automatically after login. It runs as the logged-in user,
+with access to that user's Wayland session, rather than as a root system
+service.
 
-```nix
-wayland.windowManager.hyprland.settings.exec-once = [ "smoke-with-me" ];
+After `nixos-rebuild switch`, check the service with:
+
+```sh
+systemctl --user status smoke-with-me.service
+journalctl --user -u smoke-with-me.service
 ```
 
-You can also try it directly with `nix run github:baguneco/smoke-with-me`, or
-enter the native build environment with `nix develop`.
+For a Hyprland session without UWSM, start the service manually from the
+session or enable UWSM. You can also try the application directly with
+`nix run github:baguneco/smoke-with-me`, or enter the native build environment
+with `nix develop`.
 
 ## Current limitations
 

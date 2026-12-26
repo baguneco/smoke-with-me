@@ -134,6 +134,17 @@
 
           config = lib.mkIf cfg.enable {
             environment.systemPackages = [ cfg.package ];
+
+            systemd.user.services.smoke-with-me = {
+              description = "Smoke with Me Hyprland wallpaper";
+              wantedBy = [ "graphical-session.target" ];
+              partOf = [ "graphical-session.target" ];
+              after = [ "graphical-session.target" ];
+              serviceConfig = {
+                ExecStart = "${cfg.package}/bin/smoke-with-me";
+                Restart = "on-failure";
+              };
+            };
           };
         };
     };
