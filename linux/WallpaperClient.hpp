@@ -29,10 +29,12 @@ class WallpaperClient final : public QObject {
                    const Hyprutils::Math::CBox& region);
 
   private:
+    void dispatchMouse(const char* type, int x, int y, int button = -1,
+                       int buttons = 0, int detail = 0);
     Hyprutils::Memory::CSharedPointer<Hyprtoolkit::CCanvasElement> canvas_;
     QWebEngineProfile* profile_ = nullptr;
     QWebEngineView* view_ = nullptr;
     QImage frame_;
     bool pageLoaded_ = false;
-    bool capturePending_ = false;
+    int pressedButtons_ = 0;
 };

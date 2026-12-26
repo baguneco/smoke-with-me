@@ -1,14 +1,12 @@
 #include "WallpaperClient.hpp"
 
 #include <QCoreApplication>
-#include <QByteArray>
 #include <QDebug>
 #include <QMouseEvent>
 #include <QPointer>
 #include <QWebEnginePage>
 #include <QWebEngineSettings>
 #include <QUrl>
-#include <QVariant>
 
 #include <algorithm>
 #include <utility>
@@ -64,75 +62,67 @@ void WallpaperClient::setGeometry(int width, int height) {
 
 void WallpaperClient::pointerMove(int x, int y, bool leave) {
     if (leave) {
-        QEvent event(QEvent::Leave);
-        QCoreApplication::sendEvent(view_, &event);
         return;
     }
-
-    const QPointF position(std::clamp(x, 0, std::max(0, view_->width() - 1)),
-                           std::clamp(y, 0, std::max(0, view_->height() - 1)));
-    QMouseEvent event(QEvent::MouseMove, position, position, Qt::NoButton,
-                      Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(view_, &event);
+    dispatchMouse("mousemove", x, y, -1, pressedButtons_);
 }
 
 void WallpaperClient::pointerButton(
     const Input::SMouseButtonEvent& source) {
-    Qt::MouseButton button;
+    int button;
     switch (source.button) {
         case Input::MOUSE_BUTTON_LEFT:
-            button = Qt::LeftButton;
+            button = 0;
             break;
         case Input::MOUSE_BUTTON_RIGHT:
-            button = Qt::RightButton;
+            button = 2;
             break;
         case Input::MOUSE_BUTTON_MIDDLE:
-            button = Qt::MiddleButton;
+            button = 1;
             break;
         default:
             return;
     }
 
-    const QPointF position(
-        std::clamp(static_cast<int>(source.local.x), 0,
-                   std::max(0, view_->width() - 1)),
-        std::clamp(static_cast<int>(source.local.y), 0,
-                   std::max(0, view_->height() - 1)));
-    const auto type = source.down
-                          ? (source.clickCount > 1 ? QEvent::MouseButtonDblClick
-                                                   : QEvent::MouseButtonPress)
-                          : QEvent::MouseButtonRelease;
-    QMouseEvent event(type, position, position, button,
-                      source.down ? button : Qt::NoButton, Qt::NoModifier);
-    QCoreApplication::sendEvent(view_, &event);
+    const int x = static_cast<int>(source.local.x);
+    const int y = static_cast<int>(source.local.y);
+    const int mask = button == 0 ? 1 : button == 2 ? 2 : 4;
+    if (source.down)
+        pressedButtons_ |= mask;
+    else
+        pressedButtons_ &= ~mask;
+    dispatchMouse(source.down ? "mousedown" : "mouseup", x, y, button,
+                  pressedButtons_, static_cast<int>(source.clickCount));
+    if (!source.down)
+        dispatchMouse("click", x, y, button, 0,
+                      static_cast<int>(source.clickCount));
+}
+
+void WallpaperClient::dispatchMouse(const char* type, int x, int y,
+                                    int button, int buttons, int detail) {
+    if (!pageLoaded_)
+        return;
+    x = std::clamp(x, 0, std::max(0, view_->width() - 1));
+    y = std::clamp(y, 0, std::max(0, view_->height() - 1));
+    const QString script =
+        QStringLiteral("(() => { const x=%1,y=%2,b=%3,bs=%4,d=%5; "
+                       "const target=document.elementFromPoint(x,y)||document; "
+                       "target.dispatchEvent(new MouseEvent('%6',{bubbles:true," 
+                       "cancelable:true,view:window,clientX:x,clientY:y," 
+                       "button:b,buttons:bs,detail:d})); })()")
+            .arg(x).arg(y).arg(button).arg(buttons).arg(detail)
+            .arg(QString::fromLatin1(type));
+    view_->page()->runJavaScript(script);
 }
 
 void WallpaperClient::captureFrame() {
-    if (!pageLoaded_ || capturePending_)
+    if (!pageLoaded_)
         return;
-
-    capturePending_ = true;
-    view_->page()->runJavaScript(
-        "(() => { const canvas = document.getElementById('view'); "
-        "return canvas ? canvas.toDataURL('image/jpeg', 0.88) : ''; })()",
-        [self = QPointer<WallpaperClient>(this)](const QVariant& value) {
-            if (!self)
-                return;
-            self->capturePending_ = false;
-            const auto dataUrl = value.toString().toLatin1();
-            const QByteArray prefix("data:image/jpeg;base64,");
-            if (!dataUrl.startsWith(prefix))
-                return;
-
-            const auto encoded = QByteArray::fromBase64(dataUrl.mid(prefix.size()));
-            auto nextFrame = QImage::fromData(encoded, "JPEG")
-                                 .convertToFormat(QImage::Format_ARGB32);
-            if (nextFrame.isNull())
-                return;
-
-            self->frame_ = std::move(nextFrame);
-            self->canvas_->redraw();
-        });
+    auto nextFrame = view_->grab().toImage().convertToFormat(QImage::Format_ARGB32);
+    if (nextFrame.isNull())
+        return;
+    frame_ = std::move(nextFrame);
+    canvas_->redraw();
 }
 
 void WallpaperClient::drawFrame(cairo_t* cairo,
