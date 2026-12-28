@@ -1,0 +1,15 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node export.mjs",
+    "build:studio": "node export-studio.mjs",
+    "verify": "node verify.mjs"
+  },
+  "dependencies": {
+    "esbuild": "0.25.12",
+    "gltf-validator": "2.0.0-dev.3.10",
+    "playwright": "1.56.1",
+    "three": "0.180.0"
+  }
+}

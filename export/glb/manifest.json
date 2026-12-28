@@ -1,0 +1,12 @@
+{
+  "meshes": 674,
+  "groups": 90,
+  "triangles": 96606,
+  "points": 7,
+  "spritesAsQuads": 49,
+  "otherSkipped": 0,
+  "animatedNodes": 9,
+  "clips": [
+    "Street_42s"
+  ]
+}
