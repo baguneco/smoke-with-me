@@ -23,11 +23,11 @@ function face(state,edit={}){
   }
   for(const s of [-1,1]){
    // Coordinates are for the left eye, from the outer corner to the nose.
-   let drawingBrow=true;
+   let drawingBrow=true,irisLayer=false;
    const px=(x,y,w,h,c)=>{
     const cheekMark=y>=42,center=20,sy=cheekMark||drawingBrow?1:eyeH/100;
     const X=a=>Math.round(center+(a-center)*(cheekMark?1:eyeW/100))-spacing;
-    const Y=a=>Math.round(35+(a-35)*sy)+eyeY+(drawingBrow?browY:0);
+    const Y=a=>Math.round(35+(a-35+(irisLayer?edit.gazeY||0:0))*sy)+eyeY+(drawingBrow?browY:0);
     const left=X(x),right=max(left+1,X(x+w));
     if(cheekMark){
      if(!cheek)return;
@@ -51,7 +51,8 @@ function face(state,edit={}){
     px(14,top+1,12,2,'#e4c6b0');
     px(15,top+3,12,base-top-3,'#fff7da');
     px(16,base,9,1,'#fff7da');px(16,base+1,2,1,'#aa6551');
-    const i=17+(state==='aside'?-2*s:0),h=base-top;
+    const i=17+(state==='aside'?-2*s:0)-s*(edit.gazeX||0),h=base-top;
+    irisLayer=true;
     px(i,top+1,8,h-1,ink);px(i+2,base+1,4,1,'#ab6342');
     px(i+1,base,6,1,lid);
     px(i+1,top+2,6,h-2,'#9d5031');
@@ -60,6 +61,7 @@ function face(state,edit={}){
     px(i+2,top+1,4,h-3,ink);px(i+3,base-2,2,1,lid);
     px(i+(s<0?1:4),top+2,2,2,'#fffef3');
     px(i+(s<0?6:1),base-1,1,1,'#ffcc6d');
+    irisLayer=false;
     // Tapered upper lash and stepped outer corner.
     px(11,top-1,2,1,lid);px(12,top,4,1,ink);
     px(13,top+1,4,1,ink);px(14,top+2,1,3,lid);

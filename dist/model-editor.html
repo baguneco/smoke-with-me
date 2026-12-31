@@ -1068,11 +1068,11 @@ function face(state,edit={}){
   }
   for(const s of [-1,1]){
    // Coordinates are for the left eye, from the outer corner to the nose.
-   let drawingBrow=true;
+   let drawingBrow=true,irisLayer=false;
    const px=(x,y,w,h,c)=>{
     const cheekMark=y>=42,center=20,sy=cheekMark||drawingBrow?1:eyeH/100;
     const X=a=>Math.round(center+(a-center)*(cheekMark?1:eyeW/100))-spacing;
-    const Y=a=>Math.round(35+(a-35)*sy)+eyeY+(drawingBrow?browY:0);
+    const Y=a=>Math.round(35+(a-35+(irisLayer?edit.gazeY||0:0))*sy)+eyeY+(drawingBrow?browY:0);
     const left=X(x),right=max(left+1,X(x+w));
     if(cheekMark){
      if(!cheek)return;
@@ -1096,7 +1096,8 @@ function face(state,edit={}){
     px(14,top+1,12,2,'#e4c6b0');
     px(15,top+3,12,base-top-3,'#fff7da');
     px(16,base,9,1,'#fff7da');px(16,base+1,2,1,'#aa6551');
-    const i=17+(state==='aside'?-2*s:0),h=base-top;
+    const i=17+(state==='aside'?-2*s:0)-s*(edit.gazeX||0),h=base-top;
+    irisLayer=true;
     px(i,top+1,8,h-1,ink);px(i+2,base+1,4,1,'#ab6342');
     px(i+1,base,6,1,lid);
     px(i+1,top+2,6,h-2,'#9d5031');
@@ -1105,6 +1106,7 @@ function face(state,edit={}){
     px(i+2,top+1,4,h-3,ink);px(i+3,base-2,2,1,lid);
     px(i+(s<0?1:4),top+2,2,2,'#fffef3');
     px(i+(s<0?6:1),base-1,1,1,'#ffcc6d');
+    irisLayer=false;
     // Tapered upper lash and stepped outer corner.
     px(11,top-1,2,1,lid);px(12,top,4,1,ink);
     px(13,top+1,4,1,ink);px(14,top+2,1,3,lid);
@@ -1802,11 +1804,11 @@ function face(state,edit={}){
   }
   for(const s of [-1,1]){
    // Coordinates are for the left eye, from the outer corner to the nose.
-   let drawingBrow=true;
+   let drawingBrow=true,irisLayer=false;
    const px=(x,y,w,h,c)=>{
     const cheekMark=y>=42,center=20,sy=cheekMark||drawingBrow?1:eyeH/100;
     const X=a=>Math.round(center+(a-center)*(cheekMark?1:eyeW/100))-spacing;
-    const Y=a=>Math.round(35+(a-35)*sy)+eyeY+(drawingBrow?browY:0);
+    const Y=a=>Math.round(35+(a-35+(irisLayer?edit.gazeY||0:0))*sy)+eyeY+(drawingBrow?browY:0);
     const left=X(x),right=max(left+1,X(x+w));
     if(cheekMark){
      if(!cheek)return;
@@ -1830,7 +1832,8 @@ function face(state,edit={}){
     px(14,top+1,12,2,'#e4c6b0');
     px(15,top+3,12,base-top-3,'#fff7da');
     px(16,base,9,1,'#fff7da');px(16,base+1,2,1,'#aa6551');
-    const i=17+(state==='aside'?-2*s:0),h=base-top;
+    const i=17+(state==='aside'?-2*s:0)-s*(edit.gazeX||0),h=base-top;
+    irisLayer=true;
     px(i,top+1,8,h-1,ink);px(i+2,base+1,4,1,'#ab6342');
     px(i+1,base,6,1,lid);
     px(i+1,top+2,6,h-2,'#9d5031');
@@ -1839,6 +1842,7 @@ function face(state,edit={}){
     px(i+2,top+1,4,h-3,ink);px(i+3,base-2,2,1,lid);
     px(i+(s<0?1:4),top+2,2,2,'#fffef3');
     px(i+(s<0?6:1),base-1,1,1,'#ffcc6d');
+    irisLayer=false;
     // Tapered upper lash and stepped outer corner.
     px(11,top-1,2,1,lid);px(12,top,4,1,ink);
     px(13,top+1,4,1,ink);px(14,top+2,1,3,lid);
@@ -2917,6 +2921,25 @@ function modelGLB(){
  let mat={name,doubleSided:true,pbrMetallicRoughness:{baseColorTexture:{index:i},metallicFactor:0,roughnessFactor:.93}};
  doc.materials.push(mat)
  }
+ // Keep alternate expressions in the GLB for native runtime face animation.
+ for(const state of ['blink','grin','aside','surprise']){
+  const image=textures[state]?.image;
+  if(!image)continue;
+  const bytes=Uint8Array.from(atob(image.toDataURL().split(',')[1]),c=>c.charCodeAt(0));
+  const index=doc.images.push({name:'face-'+state,bufferView:view(bytes),mimeType:'image/png'})-1;
+  doc.textures.push({sampler:0,source:index})
+ }
+ // The wallpaper shifts pupils independently of the head. Bake its finite
+ // gaze grid so the native player can select the same face without JS.
+ for(let y=-1;y<=1;y++)for(let x=-2;x<=2;x++){
+  const state=`look${x}_${y}`;
+  resident.face(state,{...modelEdit.current,gazeX:x,gazeY:y});
+  const image=textures[state]?.image;
+  if(!image)continue;
+  const bytes=Uint8Array.from(atob(image.toDataURL().split(',')[1]),c=>c.charCodeAt(0));
+  const index=doc.images.push({name:'face-'+state,bufferView:view(bytes),mimeType:'image/png'})-1;
+  doc.textures.push({sampler:0,source:index})
+ }
  const rig=bindResident(resident,modelEdit.current,I);
  const parts=rig.ordered,ids=new Map(parts.map((p,i)=>[p,i]));
  for(const bone of parts){
@@ -2954,7 +2977,12 @@ function modelGLB(){
  for(let part of parts.filter(p=>p!==parts[0]))for(let path of ['translation','rotation'])tracks.push({part,path,v:[]});
  if(name==='Hello')resident.greet(0,0);
  for(let i=0;i<=dur*24;i++){
- let t=i/24;times.push(t);rig.reset();resident.animate(t,1/24,false);
+ let t=i/24;times.push(t);rig.reset();
+ // rig.pose adds to these controller angles. Keep each exported sample based
+ // on the same rest pose instead of accumulating a turn across the clip.
+ resident.joints.body.rotation.x=0;
+ resident.joints.body.rotation.y=0;
+ resident.animate(t,1/24,false);
  rig.pose(t,1/24);rig.solve();
  for(let tr of tracks)tr.v.push(...(tr.path==='translation'?tr.part.position:tr.part.quaternion).toArray())
  }

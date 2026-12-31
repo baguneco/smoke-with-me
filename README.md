@@ -88,4 +88,4 @@ This removes the app and its shortcuts but keeps your character choices and pref
 
 ---
 
-[人物与贴图编辑器 / Editors](docs/offline.md) · [工程说明 / Build notes](docs/project.md) · [Linux / Hyprland prototype](linux/README.md) · [Windows 独立版 / Desktop](https://github.com/Chu-qiulan/smoke-with-me/tree/desktop/desktop) · [素材署名 / Credits](NOTICE.md)
+[人物与贴图编辑器 / Editors](docs/offline.md) · [工程说明 / Build notes](docs/project.md) · [Native Rust GLB player](native-rust/README.md) · [Linux / Hyprland prototype](linux/README.md) · [Windows 独立版 / Desktop](https://github.com/Chu-qiulan/smoke-with-me/tree/desktop/desktop) · [素材署名 / Credits](NOTICE.md)

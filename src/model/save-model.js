@@ -30,6 +30,25 @@ function modelGLB(){
  let mat={name,doubleSided:true,pbrMetallicRoughness:{baseColorTexture:{index:i},metallicFactor:0,roughnessFactor:.93}};
  doc.materials.push(mat)
  }
+ // Keep alternate expressions in the GLB for native runtime face animation.
+ for(const state of ['blink','grin','aside','surprise']){
+  const image=textures[state]?.image;
+  if(!image)continue;
+  const bytes=Uint8Array.from(atob(image.toDataURL().split(',')[1]),c=>c.charCodeAt(0));
+  const index=doc.images.push({name:'face-'+state,bufferView:view(bytes),mimeType:'image/png'})-1;
+  doc.textures.push({sampler:0,source:index})
+ }
+ // The wallpaper shifts pupils independently of the head. Bake its finite
+ // gaze grid so the native player can select the same face without JS.
+ for(let y=-1;y<=1;y++)for(let x=-2;x<=2;x++){
+  const state=`look${x}_${y}`;
+  resident.face(state,{...modelEdit.current,gazeX:x,gazeY:y});
+  const image=textures[state]?.image;
+  if(!image)continue;
+  const bytes=Uint8Array.from(atob(image.toDataURL().split(',')[1]),c=>c.charCodeAt(0));
+  const index=doc.images.push({name:'face-'+state,bufferView:view(bytes),mimeType:'image/png'})-1;
+  doc.textures.push({sampler:0,source:index})
+ }
  const rig=bindResident(resident,modelEdit.current,I);
  const parts=rig.ordered,ids=new Map(parts.map((p,i)=>[p,i]));
  for(const bone of parts){
@@ -67,7 +86,12 @@ function modelGLB(){
  for(let part of parts.filter(p=>p!==parts[0]))for(let path of ['translation','rotation'])tracks.push({part,path,v:[]});
  if(name==='Hello')resident.greet(0,0);
  for(let i=0;i<=dur*24;i++){
- let t=i/24;times.push(t);rig.reset();resident.animate(t,1/24,false);
+ let t=i/24;times.push(t);rig.reset();
+ // rig.pose adds to these controller angles. Keep each exported sample based
+ // on the same rest pose instead of accumulating a turn across the clip.
+ resident.joints.body.rotation.x=0;
+ resident.joints.body.rotation.y=0;
+ resident.animate(t,1/24,false);
  rig.pose(t,1/24);rig.solve();
  for(let tr of tracks)tr.v.push(...(tr.path==='translation'?tr.part.position:tr.part.quaternion).toArray())
  }

@@ -14,7 +14,8 @@ function winterWear(g){
  const ink=0x2e3032,stud=0xc4b58e,knit='plaid'+I;
  const tint=(rgb,k)=>[16,8,0].reduce((v,n)=>v+(min(255,Math.round(((rgb>>n)&255)*k))<<n),0);
  const mount=bone=>{
-  const layer=new T.Group();bone.add(layer);layers.push(layer);parent=layer;return layer
+  const layer=new T.Group();layer.userData.winterCloth=true;
+  bone.add(layer);layers.push(layer);parent=layer;return layer
  };
  const slab=(x,Y,z,w,h,d,c,rz=0,ry=0,rx=0,tex='plain')=>box(x,Y,z,w,h,d,c,tex,rx,ry,rz,-3);
  const bead=(x,Y,z,r,c)=>cyl(x,Y,z,r,.006,c,7,r,PI/2,0,0,'plain',-3);

@@ -13,3 +13,6 @@ desktop.ini
 *.mp4
 *.zip
 *.glb
+!export/glb/cigarette.glb
+!export/glb/vape.glb
+native-rust/target/

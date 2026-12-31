@@ -114,6 +114,13 @@
               libdrm
             ];
           };
+
+          native = pkgs.mkShell {
+            packages = with pkgs; [ cargo rustc gcc wayland libxkbcommon vulkan-loader ];
+            LD_LIBRARY_PATH = pkgs.lib.makeLibraryPath (with pkgs; [
+              wayland libxkbcommon vulkan-loader
+            ]);
+          };
         });
 
       nixosModules.default = { config, lib, pkgs, ... }:

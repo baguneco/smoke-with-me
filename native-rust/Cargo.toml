@@ -1,0 +1,17 @@
+[package]
+name = "smoke-with-me-native"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+anyhow = "1"
+bytemuck = { version = "1", features = ["derive"] }
+glam = "0.29"
+gltf = { version = "1.4", features = ["import", "extras"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+jiff = "1.1.1"
+pollster = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wgpu = "24.0"
+winit = "0.30"
